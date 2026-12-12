@@ -173,6 +173,7 @@ async function cleanupCompany(companyId) {
     const loginDecoded = decodeJwt(login.json.token);
     assert.ok(approxFourHours(loginDecoded), `expected 4h token ttl, got ${loginDecoded.exp - loginDecoded.iat}`);
 
+    await new Promise((resolve) => setTimeout(resolve, 1100));
     const me = await request(baseUrl, "/auth/me", { token: login.json.token });
     assert.strictEqual(me.status, 200, `auth/me failed: ${me.text}`);
     const autoRefreshedToken = me.headers.get("x-access-token");

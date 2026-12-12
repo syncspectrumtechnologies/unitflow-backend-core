@@ -4,7 +4,7 @@ const { Server } = require("socket.io");
 const registerChatHandlers = require("./chatHandlers");
 const registerBroadcastHandlers = require("./broadcastHandlers");
 const { authenticateToken } = require("../services/authSessionService");
-const { env } = require("../config/env");
+const { env, isOriginAllowed } = require("../config/env");
 
 let ioInstance = null;
 
@@ -18,9 +18,6 @@ function extractToken(socket) {
 
   const hdr = socket.handshake?.headers?.authorization;
   if (hdr && String(hdr).startsWith("Bearer ")) return String(hdr).slice(7);
-
-  const q = socket.handshake?.query?.token;
-  if (q) return String(q);
 
   return null;
 }
@@ -36,6 +33,8 @@ function maybeEnableRedisAdapter(io) {
 
     const pubClient = createClient({ url: env.redisUrl });
     const subClient = pubClient.duplicate();
+    pubClient.on("error", (err) => console.error("Socket Redis publisher error:", err?.message || err));
+    subClient.on("error", (err) => console.error("Socket Redis subscriber error:", err?.message || err));
 
     Promise.all([pubClient.connect(), subClient.connect()])
       .then(() => io.adapter(createAdapter(pubClient, subClient)))
@@ -50,7 +49,10 @@ function initSocketServer(app) {
 
   const io = new Server(server, {
     cors: {
-      origin: "*",
+      origin(origin, callback) {
+        if (isOriginAllowed(origin)) return callback(null, true);
+        return callback(new Error("Origin not allowed by CORS policy"));
+      },
       methods: ["GET", "POST"]
     }
   });

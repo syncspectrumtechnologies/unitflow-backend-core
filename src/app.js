@@ -54,6 +54,7 @@ function buildRateLimitOptions(baseOptions, redisPrefix) {
     const { RedisStore } = require("rate-limit-redis");
     const { createClient } = require("redis");
     const client = createClient({ url: env.redisUrl });
+    client.on("error", (err) => console.error("Redis rate-limit error:", err?.message || err));
     client.connect().catch((err) => console.error("Redis rate-limit connect error:", err?.message || err));
     opts.store = new RedisStore({
       prefix: redisPrefix,
